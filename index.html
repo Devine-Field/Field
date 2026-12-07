@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Devine & Associates Field Service</title>
+<meta name="theme-color" content="#0D2B4E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Devine Field">
+<style>
+/* Devine report palette: navy 0D2B4E, blue 1565A8, accent 2196C4, light blue E8F0FB */
+:root{--navy:#0D2B4E;--blue:#1565A8;--acc:#2196C4;--bg:#F4F6F9;--card:#fff;--ink:#1d2733;--mute:#5A5A5A;--line:#D8DDE6;--ok:#1d7a46;--warn:#9a5b00;--warnbg:#FFF8E1;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1522;--card:#132236;--ink:#e8eef6;--mute:#a8b4c4;--line:#24364d;--ok:#5fd08f;--warn:#f5b94a;--warnbg:#2a2210;--bad:#ff8a80}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 18px;display:flex;align-items:center;gap:12px}
+header img{width:52px;height:52px;border-radius:12px;background:#fff;flex:none}
+header h1{margin:0;font-size:20px;line-height:1.15;font-weight:700}
+header h1 small{display:block;font-size:14px;font-weight:500;color:#8AAED4;margin-top:2px}
+#net{margin-left:auto;font-size:12px;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.12);white-space:nowrap}
+
+main{max-width:640px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;width:100%}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.danger{color:var(--bad)}
+.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn[disabled]{opacity:.55}
+.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) 48px;gap:8px;margin-top:12px}
+.row .btn{padding:10px 8px}
+
+#install{display:none;margin-bottom:12px;background:#E8F0FB;color:var(--navy);border:1px solid #c9dbf3;border-radius:12px;padding:12px 14px;font-size:15px}
+#install b{display:block}
+#install .btn{margin-top:10px}
+@media (prefers-color-scheme:dark){#install{background:#14304f;color:#dbe8f7;border-color:#24466b}}
+
+h2{font-size:15px;font-weight:700;color:var(--mute);margin:22px 2px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{margin:0;font-size:18px;line-height:1.25}
+.card .client{color:var(--mute);font-size:14px;margin-top:2px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.stat{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px}
+.stat .ok{color:var(--ok);font-weight:600}.stat .warn{color:var(--warn);font-weight:600}
+.empty{text-align:center;color:var(--mute);padding:28px 16px;border:2px dashed var(--line);border-radius:14px}
+.empty img{width:72px;opacity:.9}
+.help{font-size:14px;color:var(--mute);margin-top:22px}
+.help summary{font-weight:600;color:var(--ink);cursor:pointer;padding:6px 0}
+.help li{margin:4px 0}
+.msg{border-radius:12px;padding:12px 14px;margin:12px 0;font-size:15px}
+.msg.ok{background:#e6f4ea;color:#14532d}.msg.bad{background:#fdecea;color:#7f1d1d}.msg.warn{background:var(--warnbg);color:var(--warn)}
+
+/* App viewer – full screen */
+#viewer{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg);z-index:10}
+#viewer.on{display:flex}
+#vbar{background:var(--navy);color:#fff;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px}
+#vbar button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;min-height:40px;padding:6px 12px;font-weight:600;white-space:nowrap}
+#vtitle{flex:1;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vframe{flex:1;border:0;width:100%;background:#fff}
+
+/* Sheets (dialogs built into the page) */
+#scrim{position:fixed;inset:0;background:rgba(5,15,28,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#scrim.on{display:flex}
+#sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+#sheet h3{margin:0 0 6px;font-size:19px}
+#sheet p{margin:6px 0;color:var(--mute)}
+#sheet .btn{margin-top:10px}
+#sheet label.chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:15px}
+#sheet label.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+#probe{position:fixed;left:-2000px;top:0;width:390px;height:700px;border:0;visibility:hidden}
+</style>
+</head>
+<body>
+
+<header>
+  <img src="icons/icon-192.png" alt="">
+  <h1>Devine &amp; Associates<small>Field Service</small></h1>
+  <span id="net">● Online</span>
+</header>
+
+<main>
+  <div id="install">
+    <b>Put this app on your home screen</b>
+    <span id="installText">It then opens like a normal app and works with no signal.</span>
+    <button class="btn navy" id="installBtn" hidden>Install on this phone</button>
+  </div>
+
+  <button class="btn primary" id="importBtn" style="min-height:56px;font-size:17px">＋ Import a field app</button>
+  <input type="file" id="importFile" accept=".html,.htm,text/html" hidden>
+  <div id="importMsg"></div>
+
+  <h2 id="listHead">Field apps on this phone</h2>
+  <div id="list"></div>
+
+  <details class="help">
+    <summary>How this works</summary>
+    <ol>
+      <li><b>Import:</b> save the field app file Tom sends (for example from Gmail to Downloads), then tap <b>Import a field app</b> and pick it. It's kept inside this app, so you can delete the download.</li>
+      <li><b>Work:</b> tap <b>Open</b>. Everything you enter stays on this phone, even with no signal. Use <b>‹ Apps</b> to come back here.</li>
+      <li><b>Send:</b> use the Send buttons inside the field app as usual, or tap <b>Send results</b> on its card here. Every send carries all sites.</li>
+      <li><b>New version from Tom:</b> import it the same way. It replaces the old copy and keeps what you've already entered.</li>
+      <li><b>Moving from the old way:</b> if you started a job by opening the file from Downloads, that work isn't in here yet. Open the job here and use <b>📥 Restore from a sent file</b> with your last sent results.</li>
+    </ol>
+  </details>
+</main>
+
+<div id="viewer" role="dialog" aria-label="Field app">
+  <div id="vbar">
+    <button id="vback">‹ Apps</button>
+    <div id="vtitle"></div>
+    <button id="vsend">📤 Send</button>
+  </div>
+  <iframe id="vframe" title="Field app" allow="web-share; camera; clipboard-write"></iframe>
+</div>
+
+<div id="scrim"><div id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const when = iso => { if (!iso) return ""; const d = new Date(iso); if (isNaN(d)) return ""; return d.toLocaleDateString(undefined,{month:"short",day:"numeric"}) + " " + d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- Storage of imported apps (IndexedDB) ---------- */
+let DB = null;
+function openShellDB() {
+  return new Promise((res, rej) => {
+    const rq = indexedDB.open("devine-field-shell", 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore("apps", { keyPath: "routeId" });
+    rq.onsuccess = () => { DB = rq.result; res(); };
+    rq.onerror = () => rej(rq.error);
+  });
+}
+function tx(mode, fn) {
+  return new Promise((res, rej) => {
+    const t = DB.transaction("apps", mode); const st = t.objectStore("apps");
+    const r = fn(st); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error);
+  });
+}
+const allApps = () => tx("readonly", s => s.getAll()).then(a => (a || []).sort((x, y) => (y.lastOpened || y.importedAt).localeCompare(x.lastOpened || x.importedAt)));
+const getApp = id => tx("readonly", s => s.get(id));
+const putApp = a => tx("readwrite", s => s.put(a));
+const delApp = id => tx("readwrite", s => s.delete(id));
+
+/* ---------- Progress, read from the field app's own storage ---------- */
+function progress(app) {
+  let S = null;
+  try { S = JSON.parse(localStorage.getItem("fieldapp_" + app.routeId) || "null"); } catch (e) {}
+  const sites = S && S.sites ? Object.values(S.sites) : [];
+  const done = sites.filter(s => s.status === "done").length;
+  const skipped = sites.filter(s => s.status === "skipped").length;
+  const started = sites.filter(s => s.status !== "done" && s.status !== "skipped" && s.answers && Object.keys(s.answers).length).length;
+  const last = S && (S.lastSentAt || S.sentAt) || null;
+  const changed = sites.some(s => (s.doneAt && (!last || s.doneAt > last)) || (s.editedAt && (!last || s.editedAt > last)));
+  const anyWork = done + skipped + started > 0;
+  return { done, skipped, started, total: app.stops || 0, last, unsent: anyWork && (changed || !last || started > 0), anyWork, tech: S && S.tech };
+}
+
+/* ---------- List ---------- */
+async function render() {
+  const apps = await allApps();
+  $("listHead").hidden = !apps.length;
+  if (!apps.length) {
+    $("list").innerHTML = `<div class="empty"><img src="icons/icon-192.png" alt=""><p><b>No field apps yet.</b><br>When Tom sends you a job file, save it to the phone and tap <b>Import a field app</b>.</p></div>`;
+    return;
+  }
+  $("list").innerHTML = apps.map(a => {
+    const p = progress(a); const fin = p.done + p.skipped; const pct = p.total ? Math.round(100 * fin / p.total) : 0;
+    const sent = !p.anyWork ? `<span>Not started</span>`
+      : p.unsent ? `<span class="warn">● Changes not sent yet</span>` : `<span class="ok">✓ All sent ${esc(when(p.last))}</span>`;
+    return `<div class="card" data-id="${esc(a.routeId)}">
+      <h3>${esc(a.title)}</h3>
+      <div class="client">${esc(a.client || "")}${a.client ? " · " : ""}updated ${esc(when(a.updatedAt))}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="stat"><span>${fin} of ${p.total} sites done${p.skipped ? ` (${p.skipped} skipped)` : ""}</span>${sent}</div>
+      <div class="row">
+        <button class="btn primary" data-act="open">Open</button>
+        <button class="btn" data-act="send">📤 Send results</button>
+        <button class="btn" data-act="more" aria-label="More options">⋯</button>
+      </div></div>`;
+  }).join("");
+}
+$("list").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const id = b.closest(".card").dataset.id;
+  if (b.dataset.act === "open") openApp(id);
+  if (b.dataset.act === "send") sendResults(id);
+  if (b.dataset.act === "more") moreSheet(id);
+});
+
+/* ---------- Load a field app in a hidden frame (to read its details or build its results) ---------- */
+function loadHidden(html) {
+  return new Promise((res, rej) => {
+    const f = document.createElement("iframe"); f.id = "probe";
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    f.onload = async () => {
+      for (let i = 0; i < 100; i++) {
+        try {
+          const ok = f.contentWindow.eval(`typeof ROUTE!=="undefined" && typeof S!=="undefined" && S!==null && (!window.PRELOAD || (S.preloads||[]).includes(PRELOAD.v))`);
+          if (ok) { await sleep(150); return res({ frame: f, done: () => { f.remove(); URL.revokeObjectURL(url); } }); }
+        } catch (e) {}
+        await sleep(100);
+      }
+      f.remove(); URL.revokeObjectURL(url); rej(new Error("That file didn't start like a Devine field app."));
+    };
+    f.src = url; document.body.appendChild(f);
+  });
+}
+function readMeta(win) {
+  return win.eval(`JSON.stringify({routeId:ROUTE.routeId,title:ROUTE.title,client:ROUTE.client||"",stops:ROUTE.stops.length})`);
+}
+
+/* ---------- Import ---------- */
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const m = $("importMsg"); m.innerHTML = `<div class="msg warn">Reading ${esc(f.name)}…</div>`;
+  try {
+    const html = await f.text();
+    if (!/const\s+ROUTE\s*=/.test(html) || !html.includes("fieldapp_")) throw new Error("That isn't a Devine field app file. Pick the .html file Tom sent.");
+    const h = await loadHidden(html); let meta;
+    try { meta = JSON.parse(readMeta(h.frame.contentWindow)); } finally { h.done(); }
+    if (!meta.routeId) throw new Error("That field app has no route ID.");
+    const old = await getApp(meta.routeId);
+    const now = new Date().toISOString();
+    const save = async () => {
+      await putApp({ ...meta, html, fileName: f.name, size: f.size, importedAt: old ? old.importedAt : now, updatedAt: now, lastOpened: old ? old.lastOpened : null });
+      m.innerHTML = `<div class="msg ok">✓ ${old ? "Updated" : "Added"} <b>${esc(meta.title)}</b>.${old ? " Everything already entered is kept." : ""}</div>`;
+      render();
+    };
+    if (old) {
+      sheet(`<h3>Update ${esc(meta.title)}?</h3>
+        <p>You already have this job. The new file (${esc(f.name)}) replaces the old copy. Answers and photos already on this phone are kept.</p>
+        <button class="btn primary" data-k="yes">Update it</button><button class="btn" data-k="no">Cancel</button>`,
+        { yes: () => { closeSheet(); save(); }, no: () => { closeSheet(); m.innerHTML = ""; } });
+    } else await save();
+  } catch (err) {
+    m.innerHTML = `<div class="msg bad">${esc(err.message || err)}</div>`;
+  }
+};
+
+/* ---------- Open / close a field app ---------- */
+let openId = null, openUrl = null;
+async function openApp(id) {
+  const a = await getApp(id); if (!a) return;
+  openId = id; openUrl = URL.createObjectURL(new Blob([a.html], { type: "text/html" }));
+  $("vtitle").textContent = a.title; $("vframe").src = openUrl; $("viewer").classList.add("on");
+  history.pushState({ app: id }, "");
+  a.lastOpened = new Date().toISOString(); putApp(a);
+}
+function closeViewer() {
+  $("viewer").classList.remove("on"); $("vframe").src = "about:blank";
+  if (openUrl) URL.revokeObjectURL(openUrl); openId = openUrl = null; render();
+}
+$("vback").onclick = () => history.back();
+window.addEventListener("popstate", () => { if (openId) closeViewer(); });
+$("vsend").onclick = () => openId && sendResults(openId, $("vframe"));
+
+/* ---------- Send results (same file format as the field app's own Send) ---------- */
+async function sendResults(id, liveFrame) {
+  const a = await getApp(id); if (!a) return;
+  sheet(`<h3>Send results</h3><p>Getting ${esc(a.title)} ready…</p>`, {});
+  let h = null, win;
+  try {
+    if (liveFrame) { try { if (liveFrame.contentWindow.eval("typeof buildExport==='function' && S!==null")) win = liveFrame.contentWindow; } catch (e) {} }
+    if (!win) { h = await loadHidden(a.html); win = h.frame.contentWindow; }
+    const t0 = new Date().toISOString();
+    const o = JSON.parse(JSON.stringify(await win.eval("buildExport()")));
+    const markSent = () => { try { win.eval(`(function(t0){for(const s of ROUTE.stops){const st=S.sites[s.id]; if(st&&(st.status==="done"||st.status==="skipped")&&st.doneAt&&st.doneAt<=t0&&(!st.editedAt||st.editedAt<=t0)) st.sentAt=t0;} S.sentAt=S.lastSentAt=t0; save(); if(typeof render==="function") render();})(${JSON.stringify(t0)})`); } catch (e) {} };
+    const name = a.routeId + "_" + (o.tech || "tech").replace(/\s+/g, "_") + "_" + t0.slice(0, 16).replace(/[-:T]/g, "") + ".txt";
+    const blob = new Blob([JSON.stringify(o)], { type: "text/plain" }); const file = new File([blob], name, { type: "text/plain" });
+    const d = o.sites.filter(s => s.status === "done").length, k = o.sites.filter(s => s.status === "skipped").length;
+    const nPh = o.sites.reduce((n, s) => n + Object.values(s.photos || {}).reduce((m, l) => m + l.length, 0), 0);
+    const finish = () => { if (h) h.done(); };
+    const saveFile = () => {
+      const u = URL.createObjectURL(blob); const l = document.createElement("a"); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+      sheet(`<h3>Saved to Downloads – not sent yet</h3><p>File: <b>${esc(name)}</b></p><p>Open Gmail, attach that file from Downloads and send it to Tom.</p><button class="btn" data-k="x">Done</button>`, { x: closeSheet });
+    };
+    const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+    sheet(`<h3>${esc(a.title)}</h3>
+      <p>${d} done${k ? `, ${k} skipped` : ""} of ${o.sites.length} sites · ${nPh} photo${nPh === 1 ? "" : "s"} · ${blob.size < 1048576 ? Math.max(1, Math.round(blob.size / 1024)) + " KB" : (blob.size / 1048576).toFixed(1) + " MB"}</p>
+      <p>Every site goes in this file, so it's also a full backup.</p>
+      ${canShare ? `<button class="btn primary" data-k="share">📤 Send (Gmail, Messages…)</button>` : ""}
+      <button class="btn" data-k="save">💾 Save to Downloads instead</button>
+      <button class="btn" data-k="x">Cancel</button>`,
+      {
+        share: async () => {
+          try { await navigator.share({ files: [file], title: a.title + " results", text: `${a.title} – ${o.tech || ""}\n${d} done, ${k} skipped of ${o.sites.length}` });
+            markSent(); finish(); sheet(`<h3>✓ Sent</h3><p>Everything so far went in that file. If you picked the wrong app, send again.</p><button class="btn" data-k="x">Done</button>`, { x: closeSheet }); render();
+          } catch (e) { if (e && e.name === "AbortError") return; saveFile(); finish(); }
+        },
+        save: () => { saveFile(); finish(); },
+        x: () => { finish(); closeSheet(); }
+      });
+  } catch (err) {
+    if (h) h.done();
+    sheet(`<h3>Couldn't build the results</h3><p>${esc(err.message || err)}</p><p>Open the app and use its own 📤 Send button instead.</p><button class="btn" data-k="x">OK</button>`, { x: closeSheet });
+  }
+}
+
+/* ---------- More: replace / remove ---------- */
+async function moreSheet(id) {
+  const a = await getApp(id); const p = progress(a);
+  sheet(`<h3>${esc(a.title)}</h3>
+    <p>Route ${esc(a.routeId)} · file ${esc(a.fileName || "")} (${a.size < 1048576 ? Math.round(a.size / 1024) + " KB" : (a.size / 1048576).toFixed(1) + " MB"})</p>
+    <button class="btn" data-k="upd">⟳ Import a newer version</button>
+    <button class="btn danger" data-k="rm">Remove from this phone…</button>
+    <button class="btn" data-k="x">Close</button>`,
+    {
+      upd: () => { closeSheet(); $("importFile").click(); },
+      rm: () => sheet(`<h3>Remove ${esc(a.title)}?</h3>
+        ${p.unsent ? `<div class="msg warn">This job has changes that haven't been sent. Send results first.</div>` : ""}
+        <p>The app is removed from the list. Unless you tick the box, its answers and photos stay on the phone and come back if you import it again.</p>
+        <label class="chk"><input type="checkbox" id="wipe"> Also erase its answers and photos from this phone</label>
+        <button class="btn danger" data-k="go">Remove</button><button class="btn" data-k="x">Cancel</button>`,
+        {
+          go: async () => {
+            if ($("wipe").checked) { try { localStorage.removeItem("fieldapp_" + id); indexedDB.deleteDatabase("fieldapp_" + id); } catch (e) {} }
+            await delApp(id); closeSheet(); render();
+          },
+          x: closeSheet
+        }),
+      x: closeSheet
+    });
+}
+
+/* ---------- Sheet helper ---------- */
+let sheetActs = {};
+function sheet(html, acts) { $("sheet").innerHTML = html; sheetActs = acts || {}; $("scrim").classList.add("on"); }
+function closeSheet() { $("scrim").classList.remove("on"); $("sheet").innerHTML = ""; }
+$("sheet").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b && sheetActs[b.dataset.k]) sheetActs[b.dataset.k](); });
+
+/* ---------- Install prompt, offline badge, keep storage ---------- */
+let deferred = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+if (!standalone) {
+  $("install").style.display = "block";
+  if (/iphone|ipad/i.test(navigator.userAgent)) $("installText").textContent = "In Safari, tap Share, then Add to Home Screen.";
+  else $("installText").textContent = "In Chrome, tap ⋮ then Add to Home screen (or Install app). It then works with no signal.";
+}
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("installBtn").hidden = false; });
+$("installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("installBtn").hidden = true; };
+window.addEventListener("appinstalled", () => { $("install").style.display = "none"; });
+const net = () => { $("net").textContent = navigator.onLine ? "● Online" : "● Offline – still works"; };
+addEventListener("online", net); addEventListener("offline", net); net();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !openId) render(); });
+
+openShellDB().then(render).catch(() => { $("list").innerHTML = `<div class="msg bad">This browser won't let the app store files. Open it in Chrome (not a private tab).</div>`; });
+}
+</script>
+</body>
+</html>
