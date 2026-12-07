@@ -158,8 +158,11 @@ function progress(app) {
   const done = sites.filter(s => s.status === "done").length;
   const skipped = sites.filter(s => s.status === "skipped").length;
   const started = sites.filter(s => s.status !== "done" && s.status !== "skipped" && s.answers && Object.keys(s.answers).length).length;
-  const last = S && (S.lastSentAt || S.sentAt) || null;
-  const changed = sites.some(s => (s.doneAt && (!last || s.doneAt > last)) || (s.editedAt && (!last || s.editedAt > last)));
+  const last = S && (S.lastSentAt || S.sentAt) || sites.reduce((m, s) => s.sentAt && (!m || s.sentAt > m) ? s.sentAt : m, null);
+  const changed = sites.some(s => {
+    const sent = s.sentAt || (S && (S.lastSentAt || S.sentAt)) || null;
+    return (s.doneAt && (!sent || s.doneAt > sent)) || (s.editedAt && (!sent || s.editedAt > sent));
+  });
   const anyWork = done + skipped + started > 0;
   return { done, skipped, started, total: app.stops || 0, last, unsent: anyWork && (changed || !last || started > 0), anyWork, tech: S && S.tech };
 }
