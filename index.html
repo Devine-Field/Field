@@ -74,6 +74,16 @@ h2{font-size:15px;font-weight:700;color:var(--mute);margin:22px 2px 8px}
 #sheet .btn{margin-top:10px}
 #sheet label.chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:15px}
 #sheet label.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+#ios{position:fixed;inset:0;z-index:30;background:var(--navy);color:#fff;display:none;overflow:auto;padding:calc(env(safe-area-inset-top) + 28px) 22px calc(28px + env(safe-area-inset-bottom))}
+#ios.on{display:block}
+#ios img{width:72px;height:72px;border-radius:16px;background:#fff}
+#ios h2{font-size:26px;line-height:1.15;margin:18px 0 8px;color:#fff}
+#ios p{font-size:17px;color:#cfe0f3;margin:8px 0}
+#ios ol{font-size:18px;padding-left:22px;margin:16px 0}
+#ios li{margin:12px 0}
+#ios .share{display:inline-block;border:2px solid #8AAED4;border-radius:6px;padding:0 6px;font-weight:700}
+#ios .warn{background:rgba(245,158,11,.16);border:1px solid #F59E0B;color:#FFE3A3;border-radius:12px;padding:12px 14px;font-size:16px;margin-top:18px}
+#ios button{margin-top:14px;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:12px;min-height:48px;width:100%;font-weight:600}
 #probe{position:fixed;left:-2000px;top:0;width:390px;height:700px;border:0;visibility:hidden}
 </style>
 </head>
@@ -110,6 +120,14 @@ h2{font-size:15px;font-weight:700;color:var(--mute);margin:22px 2px 8px}
     </ol>
   </details>
 </main>
+
+<div id="ios" role="dialog" aria-modal="true" aria-labelledby="iosH">
+  <img src="icons/icon-192.png" alt="">
+  <h2 id="iosH">Install the app first</h2>
+  <p>On iPhone, Devine Field only keeps your work safe when it's opened from its home screen icon. In a browser tab, the iPhone can erase it.</p>
+  <div id="iosSteps"></div>
+  <div class="warn">Don't import or fill in any job here. Close this tab after you add the icon.</div>
+</div>
 
 <div id="viewer" role="dialog" aria-label="Field app">
   <div id="vbar">
@@ -222,7 +240,7 @@ function readMeta(win) {
 }
 
 /* ---------- Import ---------- */
-$("importBtn").onclick = () => $("importFile").click();
+$("importBtn").onclick = () => { if (!$("importBtn").disabled) $("importFile").click(); };
 $("importFile").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   const m = $("importMsg"); m.innerHTML = `<div class="msg warn">Reading ${esc(f.name)}…</div>`;
@@ -343,7 +361,19 @@ $("sheet").addEventListener("click", e => { const b = e.target.closest("[data-k]
 
 /* ---------- Install prompt, offline badge, keep storage ---------- */
 let deferred = null;
-const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const ua = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+if (isIOS && !standalone) {
+  const otherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua);
+  $("iosSteps").innerHTML = otherBrowser
+    ? `<ol><li>Copy this page's link.</li><li>Open <b>Safari</b> and paste the link.</li><li>Tap <span class="share">Share ⬆︎</span> at the bottom of Safari.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Devine Field</b> from the new icon.</li></ol><button id="copyLink">Copy link</button>`
+    : `<ol><li>Tap <span class="share">Share ⬆︎</span> at the bottom of Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Devine Field</b> from the new icon on your home screen.</li></ol>`;
+  $("ios").classList.add("on");
+  const cb = $("copyLink");
+  if (cb) cb.onclick = async () => { try { await navigator.clipboard.writeText(location.href.split("#")[0]); cb.textContent = "✓ Copied – now open Safari"; } catch (e) { cb.textContent = location.href.split("#")[0]; } };
+  $("importBtn").disabled = true;
+}
 if (!standalone) {
   $("install").style.display = "block";
   if (/iphone|ipad/i.test(navigator.userAgent)) $("installText").textContent = "In Safari, tap Share, then Add to Home Screen.";

@@ -1,7 +1,7 @@
 /* Devine & Associates Field Service – offline cache for the app shell.
    Field apps themselves are stored on the phone (IndexedDB) by index.html, not here.
    Bump VERSION whenever any shell file changes so phones pick up the new copy. */
-const VERSION = "devine-field-v2";
+const VERSION = "devine-field-v3";
 const FILES = [
   "./",
   "./index.html",
